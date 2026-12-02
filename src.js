@@ -161,62 +161,77 @@
         #bioresults{font-family: arial;}
         #bioresults a{color: #000;}
     </style>\n\n\n`;
-  const header = (platform, sport, cssUrl) => {
-    const css = cssUrl ? `<link rel="stylesheet" href="${esc(cssUrl)}" type="text/css" />` : CSS;
-    if (platform === '1')
-      return `
+  const header = (cssUrl) => `
     <base target="_blank" />
     <script type="text/javascript">
         window.onload = function() {window.parent.postMessage(document.body.scrollHeight,"*")};
-    </script>` + css;
-    if (platform === '2')
-      return `
-    <base target="_blank" />
-    <script type="text/javascript">
-        window.onload = function() {window.parent.postMessage({event_id: "cors_message", data:{sport:"tfrrs-${sport}", height:document.body.scrollHeight}},"*")};
-    </script>` + css;
-    return '';
-  };
+    </script>` + (cssUrl ? `<link rel="stylesheet" href="${esc(cssUrl)}" type="text/css" />` : CSS);
 
   // ---- UI -------------------------------------------------------------------
-  const panel = document.createElement('div');
-  panel.id = PANEL_ID;
-  panel.style.cssText =
-    'position:fixed;top:16px;right:16px;z-index:2147483647;width:340px;max-height:80vh;overflow:auto;background:#fff;color:#111;border:1px solid #888;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.3);padding:12px;font:13px/1.4 system-ui,sans-serif';
+  // The panel lives in a shadow root so tfrrs.org's Bootstrap styles can't leak in.
+  const host = document.createElement('div');
+  host.id = PANEL_ID;
+  host.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647';
+  const root = host.attachShadow({ mode: 'open' });
   const detected = detectSport();
-  panel.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <b>TFRRS → ZIP: ${esc(teamId)}${seasonName ? `<br><span style="font-weight:normal">${esc(seasonName)}</span>` : ''}</b><button data-x style="border:0;background:none;font-size:18px;cursor:pointer">×</button>
+  root.innerHTML = `<style>
+    :host{all:initial}
+    *{box-sizing:border-box}
+    .p{width:340px;max-height:85vh;display:flex;flex-direction:column;background:#fff;color:#1f2328;border-radius:12px;
+       box-shadow:0 12px 40px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.06);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+    .h{display:flex;align-items:flex-start;gap:8px;padding:14px 16px;background:linear-gradient(135deg,#0b3d91,#1a5fb4);color:#fff}
+    .h div{flex:1;min-width:0}
+    .t{font-weight:700;font-size:15px}
+    .s{opacity:.85;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .x{border:0;background:rgba(255,255,255,.15);color:#fff;width:26px;height:26px;border-radius:6px;font-size:16px;line-height:1;cursor:pointer}
+    .x:hover{background:rgba(255,255,255,.3)}
+    .b{padding:14px 16px;overflow:auto}
+    label{display:block;font-size:12px;font-weight:600;color:#57606a;margin:0 0 12px}
+    select,input{display:block;width:100%;margin-top:4px;padding:7px 9px;font:inherit;font-weight:400;color:#1f2328;background:#f6f8fa;
+       border:1px solid #d0d7de;border-radius:8px;outline:none}
+    select:focus,input:focus{border-color:#1a5fb4;box-shadow:0 0 0 3px rgba(26,95,180,.2);background:#fff}
+    .go{width:100%;padding:9px;border:0;border-radius:8px;background:#1a5fb4;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+    .go:hover{background:#0b3d91}
+    .go:disabled{background:#8c959f;cursor:default}
+    .bar{height:6px;background:#eaeef2;border-radius:3px;margin-top:14px;overflow:hidden;display:none}
+    .bar i{display:block;height:100%;width:0;background:#2da44e;transition:width .2s}
+    .log{margin-top:10px;max-height:220px;overflow:auto;white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#57606a}
+    .log:empty{display:none}
+  </style>
+  <div class="p">
+    <div class="h"><div><div class="t">TFRRS → ZIP · ${esc(teamId)}</div>${seasonName ? `<div class="s" title="${esc(seasonName)}">${esc(seasonName)}</div>` : ''}</div>
+      <button class="x" data-x title="Close">✕</button></div>
+    <div class="b">
+      <label>Season type
+        <select data-sport>
+          <option value="">— choose —</option>
+          <option value="xc">Cross Country</option>
+          <option value="indoor">Indoor Track</option>
+          <option value="outdoor">Outdoor Track</option>
+        </select></label>
+      <label>Custom CSS URL <span style="font-weight:400">(optional)</span>
+        <input data-css type="url" placeholder="https://…/bio.css"></label>
+      <button class="go" data-go>Build ZIP</button>
+      <div class="bar" data-bar><i></i></div>
+      <div class="log" data-status></div>
     </div>
-    <label style="display:block;margin:4px 0">Season type
-      <select data-sport style="width:100%">
-        <option value="">— choose —</option>
-        <option value="xc">Cross Country</option>
-        <option value="indoor">Indoor Track</option>
-        <option value="outdoor">Outdoor Track</option>
-      </select></label>
-    <label style="display:block;margin:4px 0">Platform
-      <select data-platform style="width:100%">
-        <option value="0">None (bare HTML)</option>
-        <option value="1">1 – postMessage(height)</option>
-        <option value="2" selected>2 – postMessage(cors_message)</option>
-      </select></label>
-    <label style="display:block;margin:4px 0">Custom CSS URL (optional)
-      <input data-css type="url" style="width:100%;box-sizing:border-box" placeholder="https://…/bio.css"></label>
-    <button data-go style="margin-top:8px;width:100%;padding:6px;cursor:pointer">Build ZIP</button>
-    <div data-status style="margin-top:8px;white-space:pre-wrap;font:11px/1.4 ui-monospace,monospace"></div>`;
-  document.body.appendChild(panel);
-  const $ = (s) => panel.querySelector(`[data-${s}]`);
+  </div>`;
+  document.body.appendChild(host);
+  const $ = (s) => root.querySelector(`[data-${s}]`);
   $('sport').value = detected;
-  $('x').onclick = () => panel.remove();
+  $('x').onclick = () => host.remove();
   const status = $('status');
-  const log = (s) => { status.textContent += s + '\n'; status.scrollIntoView?.({ block: 'end' }); };
+  const bar = $('bar');
+  const progress = (n, total) => { bar.style.display = 'block'; bar.firstChild.style.width = (100 * n / total) + '%'; };
+  const log = (s) => { status.textContent += s + '\n'; status.scrollTop = status.scrollHeight; };
 
   $('go').onclick = async () => {
-    const sport = $('sport').value, platform = $('platform').value, cssUrl = $('css').value.trim();
+    const sport = $('sport').value, cssUrl = $('css').value.trim();
     if (!sport) return alert('Choose the season type.');
     $('go').disabled = true;
+    $('go').textContent = 'Working…';
     status.textContent = '';
+    progress(0, 1);
 
     // Roster: the page we are on is the roster (same selector as run.php)
     const athletes = [];
@@ -228,11 +243,11 @@
       const [last, first = ''] = txt(a).trim().split(', ');
       athletes.push({ code: id[1], name: first + last, fullname: `${first} ${last}`.trim() });
     });
-    if (!athletes.length) { log('No athletes found on this page.'); $('go').disabled = false; return; }
+    if (!athletes.length) { log('No athletes found on this page.'); $('go').disabled = false; $('go').textContent = 'Build ZIP'; return; }
     log(`Roster: ${athletes.length} athletes (${sport})`);
 
     const files = [], results = {}, errors = [];
-    const head = header(platform, sport, cssUrl);
+    const head = header(cssUrl);
     let done = 0;
 
     const work = async (ath) => {
@@ -250,6 +265,7 @@
       }
       files.push({ name: ath.fullname, data: head + '<div id="bioresults">' + body + '</div>' });
       log(`${++done}/${athletes.length} ${ath.fullname}${body ? '' : '  ✗'}`);
+      progress(done, athletes.length);
     };
 
     // Small pool so we don't hammer tfrrs.org
@@ -274,5 +290,6 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     log(`Done — ${teamId}.zip${errors.length ? ` (${errors.length} errors)` : ''}`);
     $('go').disabled = false;
+    $('go').textContent = 'Build ZIP';
   };
 })();
