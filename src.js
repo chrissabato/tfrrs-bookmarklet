@@ -174,6 +174,7 @@
   host.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647';
   const root = host.attachShadow({ mode: 'open' });
   const detected = detectSport();
+  const SPORT_NAMES = { xc: 'Cross Country', indoor: 'Indoor Track', outdoor: 'Outdoor Track' };
   root.innerHTML = `<style>
     :host{all:initial}
     *{box-sizing:border-box}
@@ -197,18 +198,23 @@
     .bar i{display:block;height:100%;width:0;background:#2da44e;transition:width .2s}
     .log{margin-top:10px;max-height:220px;overflow:auto;white-space:pre-wrap;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#57606a}
     .log:empty{display:none}
+    .season{background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:9px 11px;margin-bottom:12px}
+    .season span{display:block;font-size:12px;font-weight:600;color:#57606a}
+    .season b{display:block;font-size:15px}
+    .season small{display:block;color:#57606a;font-size:12px}
+    .season.bad{background:#ffebe9;border-color:#ff8182}
+    .season.bad b{color:#cf222e}
   </style>
   <div class="p">
-    <div class="h"><div><div class="t">TFRRS → ZIP · ${esc(teamId)}</div>${seasonName ? `<div class="s" title="${esc(seasonName)}">${esc(seasonName)}</div>` : ''}</div>
+    <div class="h"><div><div class="t">TFRRS → ZIP</div><div class="s" title="${esc(teamId)}">${esc(teamId)}</div></div>
       <button class="x" data-x title="Close">✕</button></div>
     <div class="b">
-      <label>Season type
-        <select data-sport>
-          <option value="">— choose —</option>
-          <option value="xc">Cross Country</option>
-          <option value="indoor">Indoor Track</option>
-          <option value="outdoor">Outdoor Track</option>
-        </select></label>
+      <div class="season${detected ? '' : ' bad'}">
+        <span>Season</span>
+        ${detected
+          ? `<b>${esc(SPORT_NAMES[detected])}</b><small>${esc(seasonName)}</small>`
+          : `<b>Couldn't detect the season</b><small>Open a TFRRS team roster page and try again.</small>`}
+      </div>
       <label>Custom CSS URL <span style="font-weight:400">(optional)</span>
         <input data-css type="url" placeholder="https://…/bio.css"></label>
       <button class="go" data-go>Build ZIP</button>
@@ -218,7 +224,7 @@
   </div>`;
   document.body.appendChild(host);
   const $ = (s) => root.querySelector(`[data-${s}]`);
-  $('sport').value = detected;
+  if (!detected) $('go').disabled = true;
   $('x').onclick = () => host.remove();
   const status = $('status');
   const bar = $('bar');
@@ -226,8 +232,7 @@
   const log = (s) => { status.textContent += s + '\n'; status.scrollTop = status.scrollHeight; };
 
   $('go').onclick = async () => {
-    const sport = $('sport').value, cssUrl = $('css').value.trim();
-    if (!sport) return alert('Choose the season type.');
+    const sport = detected, cssUrl = $('css').value.trim();
     $('go').disabled = true;
     $('go').textContent = 'Working…';
     status.textContent = '';
