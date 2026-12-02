@@ -4,7 +4,7 @@ A bookmarklet that builds a ZIP of athlete bio-results pages (plus `results.json
 
 **Install:** open the [install page](https://tfrrs.chrissabato.com/) and drag the button to your bookmarks bar.
 
-**Use:** open a team roster on tfrrs.org with the season selected (URL has `?config_hnd=…`), click the bookmark, check the options, then click **Build ZIP**.
+**Use:** open a team roster on tfrrs.org (current season, or pick another from the season dropdown), click the bookmark, then click **Build ZIP**.
 
 ## Files
 - `src.js` – readable source

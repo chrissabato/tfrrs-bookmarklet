@@ -39,7 +39,7 @@ footer a{color:inherit}
 <a class="bm" href="${attr}" onclick="alert('Drag this button to your bookmarks bar, then click it while on a TFRRS team page.');return false">TFRRS → ZIP</a>
 <p class="hint">Updating? Delete the old bookmark and drag this one again.</p></section>
 <section class="card"><h2>Use it</h2>
-<ol><li>Open a team roster on tfrrs.org and pick the season (the URL has <code>?config_hnd=…</code>).</li>
+<ol><li>Open a team roster on tfrrs.org. It shows the current season; use the season dropdown to switch to another one.</li>
 <li>Click the <b>TFRRS → ZIP</b> bookmark. The season type is detected for you.</li>
 <li>Click <b>Build ZIP</b> and wait while each athlete loads. The ZIP downloads when it's done.</li></ol></section>
 <section class="card"><h2>What's in the ZIP</h2>
