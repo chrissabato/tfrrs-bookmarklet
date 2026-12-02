@@ -12,23 +12,19 @@
     return;
   }
   const teamId = m[1];
-  const configHnd = new URLSearchParams(location.search).get('config_hnd') || '';
 
   // ---- Season detection (replaces checkSeason + options.json) ---------------
-  // Season ids from options.json, grouped by sport. Newer ids fall back to the
-  // season name shown on the page, and the user can always override in the panel.
-  const SEASON_IDS = {
-    xc: [96,97,98,99,115,116,117,118,138,139,140,141,167,168,169,170,195,196,197,198,222,223,224,225,264,265,266,267,303,304,305,306,348,349,350,351,396,397,398,399,440,441,442,443],
-    indoor: [102,103,104,107,123,124,125,128,146,147,148,149,176,177,178,179,203,204,205,206,238,239,240,241,320,321,322,323,367,368,369,370,414,415,416,417,462,463,464,465],
-    outdoor: [89,91,92,93,108,109,110,111,129,130,131,135,157,158,159,160,187,188,189,190,214,215,216,217,248,249,254,255,333,334,335,336,380,381,382,383,432,433,434,435],
-  };
+  // The team page's season dropdown names the selected season, e.g.
+  // "2026 NCAA DII Cross Country", "2027 NCAA Indoor", "2026 Outdoor".
   const sportFromText = (t) =>
     /cross/i.test(t) ? 'xc' : /indoor/i.test(t) ? 'indoor' : /outdoor/i.test(t) ? 'outdoor' : '';
-  const detectSport = () => {
-    for (const k in SEASON_IDS) if (SEASON_IDS[k].includes(+configHnd)) return k;
-    const sel = document.querySelector('option[selected], select option:checked');
-    return (sel && sportFromText(sel.textContent)) || '';
-  };
+  const seasonOpt =
+    document.querySelector('select[name="config_hnd"] option[selected]') ||
+    document.querySelector('select[name="config_hnd"] option:checked');
+  const seasonName = seasonOpt ? seasonOpt.textContent.trim().replace(/\s+/g, ' ') : '';
+  const detectSport = () =>
+    sportFromText(seasonName) ||
+    sportFromText(txt(document.getElementById('team-gender-and-sport'))); // "MEN'S CROSS COUNTRY"
 
   // ---- Helpers --------------------------------------------------------------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -190,7 +186,7 @@
   const detected = detectSport();
   panel.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <b>TFRRS → ZIP: ${esc(teamId)}</b><button data-x style="border:0;background:none;font-size:18px;cursor:pointer">×</button>
+      <b>TFRRS → ZIP: ${esc(teamId)}${seasonName ? `<br><span style="font-weight:normal">${esc(seasonName)}</span>` : ''}</b><button data-x style="border:0;background:none;font-size:18px;cursor:pointer">×</button>
     </div>
     <label style="display:block;margin:4px 0">Season type
       <select data-sport style="width:100%">
